@@ -1,6 +1,8 @@
-#pragma once //per evitare che il preprocessore includa più volte venga incluso lo stesso header 
+#pragma once
+
 #include <stdint.h>
 
+/// Common FIFO entry for classic CAN frames from either receiver.
 typedef struct {
     uint32_t id;
     uint8_t dlc;

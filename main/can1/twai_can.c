@@ -6,7 +6,9 @@
 #include "esp_log.h"
 #include "esp_twai_onchip.h"
 
-static bool twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_t *edata, void *user_ctx)
+/* Runs in ISR context. Returns true if FreeRTOS should yield after the ISR. */
+static bool twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_t *edata,
+                       void *user_ctx)
 {
     QueueHandle_t can_queue = (QueueHandle_t)user_ctx;
     uint8_t recv_buff[8];
@@ -15,7 +17,6 @@ static bool twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_
         .buffer_len = sizeof(recv_buff),
     };
 
-    //funzione che recupera il frame attraverso il driver 
     if (twai_node_receive_from_isr(handle, &rx_frame) == ESP_OK) {
         CAN_Message msg = {.channel = 1};
         msg.id = rx_frame.header.id;
@@ -25,6 +26,7 @@ static bool twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_
             msg.data[i] = recv_buff[i];
         }
 
+        // Enqueue without blocking and count queue-full drops.
         BaseType_t task_woken = pdFALSE;
         const bool queued = xQueueSendFromISR(can_queue, &msg, &task_woken) == pdTRUE;
         UBaseType_t queue_used;
