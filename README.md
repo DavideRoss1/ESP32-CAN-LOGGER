@@ -86,6 +86,35 @@ The serial summary reports frames read, frames enqueued, queue-full drops, recei
 - **The CSV stream stays open during capture.** Startup truncates the previous log, then opens the file in append mode. The logger writes rows through the same stream and closes it after draining the FIFO. File open and close operations occur outside the per-frame path.
 - **MCP2515 polling adapts to the last result.** The task polls again after a successful frame, waits one tick (nominally 1 ms at 1 kHz) when neither receive buffer has a frame, and waits 100 ms after a receive or SPI error. A stop notification can interrupt either wait. The effective polling rate depends on traffic, SPI transaction time, and task scheduling.
 
+## Experimental Results
+
+### Experimental Setup
+
+PCAN-USB and PCAN-View generated traffic on a single CAN bus monitored by both logger interfaces. The bus ran at 250 kbit/s with standard identifier `0x100`, a DLC of 8 bytes, and a nominal capture duration of 20 seconds.
+
+### SD Logging Optimization
+
+The original implementation opened and closed the CSV file for each record. The optimized implementation kept the stream open throughout capture. Both used a shared FIFO of 50 messages, matching the current repository default. The queue-drop rate is the number of failed enqueue operations divided by the total number of frames read by software across both CAN interfaces.
+
+| Transmission period | Original queue-drop rate | Optimized queue-drop rate |
+| --- | ---: | ---: |
+| 100 ms | 0.00% | 0.00% |
+| 10 ms | 63.62% | 0.00% |
+| 1 ms | 95.81% | 18.85% |
+
+Each original result represents one run. Each optimized result uses counters aggregated across three runs at the same transmission period.
+
+### MCP2515 Polling Optimization
+
+This test used a 1 ms transmission period, a 1,000 Hz FreeRTOS tick rate, SD logging enabled, and a 500-message FIFO. The current repository default is 50 messages.
+
+| Polling wait when no frame is available | Mean CAN2 software-received frames |
+| --- | ---: |
+| 10 ms | 7,489 |
+| 1 ms | 20,602 |
+
+Each mean is based on three runs. Reducing the polling wait from 10 ms to 1 ms increased the mean number of frames read by software on CAN2 by approximately 175%. The higher acquisition rate exposed the remaining storage throughput bottleneck.
+
 ## Configuration
 
 | Setting | Repository value | Source |
