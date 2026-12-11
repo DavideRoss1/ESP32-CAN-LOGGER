@@ -4,7 +4,7 @@
 #include "sd_logger.h"
 
 /* When disabled, the task still drains the FIFO and closes the CSV. */
-#define ENABLE_SD_LOGGING 0
+#define ENABLE_SD_LOGGING 1
 
 void can_log_finish(QueueHandle_t can_queue)
 {
