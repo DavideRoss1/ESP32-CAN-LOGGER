@@ -15,6 +15,7 @@ static bool twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_
         .buffer_len = sizeof(recv_buff),
     };
 
+    //funzione che recupera il frame attraverso il driver 
     if (twai_node_receive_from_isr(handle, &rx_frame) == ESP_OK) {
         CAN_Message msg = {.channel = 1};
         msg.id = rx_frame.header.id;

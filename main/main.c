@@ -12,7 +12,7 @@
 #define CAN_QUEUE_CAPACITY   50
 #define CAPTURE_CAN1         1
 #define CAPTURE_CAN2         1
-#define PRINT_CSV            1
+#define PRINT_CSV            0
 
 void app_main(void)
 {
@@ -73,9 +73,21 @@ void app_main(void)
         return;
     }
 
+    ret=sd_open_file(); 
+
+    if(ret!=ESP_OK){
+        ESP_LOGE("main", "errore apertura CSV"); 
+        
+        vQueueDelete(can_queue); 
+        return; 
+    }
+
+
     //avvio il logger prima di iniziare a leggere i frame
     if (xTaskCreate(CAN_LOG_TASK, "can_log_task", 3072, &log_params, 3, NULL) != pdPASS) {
         ESP_LOGE("main", "Errore creazione task logger");
+        sd_close_file(); 
+        vQueueDelete(can_queue); 
         return;
     }
 
@@ -115,30 +127,37 @@ void app_main(void)
     can_stats_print();
     vQueueDelete(can_queue);
 
-    if (!PRINT_CSV) {
-        return;
-    }
 
-    //controllo file csv
-    FILE *f = fopen("/sdcard/logger.csv", "r");
 
-    if (f == NULL) {
-        ESP_LOGE("main", "Errore apertura CSV in lettura");
-        return;
-    }
 
-    char buffer[128];
+    // Verifica del numero di righe presenti nel CSV
+FILE *f = fopen("/sdcard/logger.csv", "r");
 
-    ESP_LOGI("main", "Contenuto di logger.csv:");
+if (f == NULL) {
+    ESP_LOGE("main", "Errore apertura CSV in lettura");
+    return;
+}
 
-    // Leggo e stampo le righe del file
-    while (fgets(buffer, sizeof(buffer), f) != NULL) {
+char buffer[128];
+uint32_t righe = 0;
+
+while (fgets(buffer, sizeof(buffer), f) != NULL) {
+
+    righe++;
+
+    if (PRINT_CSV) {
         printf("%s", buffer);
     }
+}
 
-    if (ferror(f)) {
-        ESP_LOGE("main", "Errore lettura CSV");
-    }
+if (ferror(f)) {
+    ESP_LOGE("main", "Errore lettura CSV");
+} else {
+    ESP_LOGI("main", "Righe presenti nel CSV: %lu",
+             (unsigned long)righe);
+}
 
-    fclose(f);
+fclose(f);
+
+
 }

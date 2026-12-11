@@ -204,11 +204,11 @@ void mcp_can_rx_task(void *pvParameters)
             //aspetto di più in caso di errore
             unsigned wait_ms;
             if (ret == ESP_ERR_NOT_FOUND) {
-                wait_ms = 10;
+                wait_ms = 1;
             } else {
                 wait_ms = 100;
             }
-            if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait_ms)) != 0) {
+            if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait_ms)) != 0) { //con aggiornamento di freq di tick-> tick dura 1 ms  
                 break;
             }
             continue;

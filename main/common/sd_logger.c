@@ -14,6 +14,45 @@
 #define MOUNT_POINT "/sdcard" 
 
 
+static FILE *log_file =NULL; 
+
+
+esp_err_t sd_open_file(void){
+    
+    log_file=fopen(MOUNT_POINT "/logger.csv", "a");
+
+    if(log_file==NULL){
+        ESP_LOGE("main","errore nell'apertura del file"); 
+        return ESP_FAIL; 
+    }
+
+    return ESP_OK; 
+
+}
+
+
+esp_err_t sd_close_file(void){
+    
+    if(log_file==NULL){
+        return ESP_FAIL; 
+    }
+
+
+    int ret= fclose(log_file); 
+
+    log_file=NULL; 
+
+    if(ret!=0){
+
+        ESP_LOGE("main", "errore chiusura del file csv"); 
+        return ESP_FAIL; 
+    }
+
+    return ESP_OK; 
+}
+
+
+
 esp_err_t sd_init(void)
 {
 
@@ -80,38 +119,32 @@ esp_err_t sd_write_log(const CAN_Message *msg)
         return ESP_FAIL;
     }
 
-
-    FILE *f=fopen(MOUNT_POINT "/logger.csv","a");
-    if(f==NULL){
-        ESP_LOGE("main", "errore nell'apertura del file"); 
+    if (log_file==NULL){
         return ESP_FAIL; 
     }
 
 
     int errore=0; 
+
     //scrivo il contenuto della struct msg nel file f 
-    if(fprintf(f,"FRAME %d,0x%lX, %u",(count), (unsigned long)msg->id,(unsigned)msg->dlc) <0){ 
+    if(fprintf(log_file,"FRAME %d,0x%lX, %u",(count), (unsigned long)msg->id,(unsigned)msg->dlc) <0){ 
         errore =1; 
 
     }
     //scrittura campo data 
     for (size_t i = 0; i < msg->dlc && !errore; i++) {
 
-        if(fprintf(f, ",%02X", (unsigned)msg->data[i])<0){
+        if(fprintf(log_file, ",%02X", (unsigned)msg->data[i])<0){
             errore=1; 
         }
 
     }
 
-    if (!errore && fprintf(f, ",CAN%u\n", (unsigned)msg->channel) < 0) {
+    if (!errore && fprintf(log_file, ",CAN%u\n", (unsigned)msg->channel) < 0) {
         errore=1; 
     }
 
 
-    if (fclose(f) != 0) {
-        ESP_LOGE("main", "Errore durante la chiusura");
-        return ESP_FAIL;
-    }
 
     //controllo ricezione errore nella scrittura frame can 
     if(errore==1){

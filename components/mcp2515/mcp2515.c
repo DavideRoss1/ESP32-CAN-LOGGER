@@ -343,7 +343,6 @@ ERROR_t MCP2515_setMode(const CANCTRL_REQOP_MODE_t mode)
 
 ERROR_t MCP2515_setBitrate(const CAN_SPEED_t canSpeed, CAN_CLOCK_t canClock)
 {
-	printf("Hello from MCP2515_setBitrate!\n\r");
     ERROR_t ERROR_t = MCP2515_setConfigMode();
     if (ERROR_t != ERROR_OK) {
         return ERROR_FAIL;
