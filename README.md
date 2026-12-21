@@ -2,7 +2,7 @@
 
 ## 1. Introduction
 
-This repository contains the ESP32-S3 CAN logger developed during a university internship and bachelor's thesis in Electronic and Computer Engineering at the University of Ferrara, Italy. It was used to study dual-channel Classic CAN acquisition and the effect of acquisition and SD-card logging choices on frame loss.
+I developed this CAN logger during my internship and bachelor's thesis in Electronic and Computer Engineering at the University of Ferrara, Italy. It was used to study dual-channel Classic CAN acquisition and the effect of acquisition and SD-card logging choices on frame loss.
 
 CAN1 uses the ESP32-S3's on-chip TWAI controller; CAN2 uses an MCP2515 connected over SPI. Both paths send frames to a shared FreeRTOS FIFO. A logging task drains the FIFO to `/sdcard/logger.csv` and prints capture statistics when the session ends.
 
